@@ -1,5 +1,4 @@
 import { Vector2 } from '../core/Vector2';
-import type { AABB } from '../core/types';
 
 export interface SweptHit {
   t: number;        // fraction of the step [0,1] at first contact
