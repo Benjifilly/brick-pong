@@ -3,6 +3,8 @@ import { Vector2 } from '../core/Vector2';
 /** A ball with position, velocity, and a remembered previous position. */
 export class Ball {
   prev: Vector2;
+  stuck = false;
+  stuckOffsetX = 0;
 
   constructor(public pos: Vector2, public vel: Vector2, public radius: number) {
     this.prev = pos.clone();
