@@ -45,6 +45,8 @@ export function sweptCircleAABB(
   const tEnter = Math.max(tx1, ty1);
   const tExit = Math.min(tx2, ty2);
 
+  // Degenerate grazing case (0 × Infinity); treat as no hit.
+  if (Number.isNaN(tEnter) || Number.isNaN(tExit)) return null;
   // No overlap, contact is behind us, started inside, or beyond this step.
   if (tEnter > tExit || tExit < 0 || tEnter < 0 || tEnter > 1) return null;
 

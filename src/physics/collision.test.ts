@@ -45,4 +45,10 @@ describe('sweptCircleAABB', () => {
     expect(hit).not.toBeNull();
     expect(hit!.normal).toEqual(new Vector2(-1, 0));
   });
+
+  it('returns null when grazing exactly along an expanded edge (degenerate)', () => {
+    // vel.x = 0 and pos.x exactly on the expanded left edge (box.x - radius = 90)
+    const hit = sweptCircleAABB(new Vector2(90, 0), new Vector2(0, 200), 10, box);
+    expect(hit).toBeNull();
+  });
 });
