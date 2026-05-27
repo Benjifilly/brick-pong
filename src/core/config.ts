@@ -34,3 +34,24 @@ export const STARTING_LIVES = 3;
 
 // --- M2: input ---
 export const LAUNCH_KEY = ' ';          // Space launches the ball / restarts
+
+// --- M3: special bricks ---
+export const MOVING_ROW = 2;            // this grid row oscillates horizontally
+export const MOVING_AMPLITUDE = 30;     // units of horizontal oscillation
+export const MOVING_SPEED = 1.4;        // radians/second of the sine
+export const SURPRISE_EVERY = 7;        // every Nth non-special brick drops a capsule
+
+// --- M3: power-up capsules ---
+export const POWERUP_SIZE = 26;         // capsule square side (units)
+export const POWERUP_FALL_SPEED = 160;  // units/s downward
+
+// --- M3: power-up effects ---
+export const FIREBALL_DURATION = 8;     // seconds the ball pierces bricks
+export const MAGNET_DURATION = 10;      // seconds the paddle catches balls
+export const PADDLE_SIZE_DURATION = 10; // seconds a grow/shrink lasts
+export const PADDLE_GROW_FACTOR = 1.6;
+export const PADDLE_SHRINK_FACTOR = 0.6;
+
+// --- M3: multiball ---
+export const MULTIBALL_SPREAD = (18 * Math.PI) / 180; // angle between split balls
+export const MAX_BALLS = 9;             // safety cap on simultaneous balls
