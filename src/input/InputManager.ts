@@ -1,26 +1,25 @@
-/** Movement intent along one axis. */
-export type Axis = -1 | 0 | 1;
+import { KeyState, type Axis } from './KeyState';
 
-/** Pure: derive an axis from the set of currently-held keys. */
-export function axisFromKeys(held: Set<string>, negKey: string, posKey: string): Axis {
-  const neg = held.has(negKey);
-  const pos = held.has(posKey);
-  if (neg === pos) return 0;
-  return neg ? -1 : 1;
-}
-
-/** Tracks held keys and exposes per-player movement intent. */
+/** Wires DOM keyboard events into a KeyState and exposes per-player intent. */
 export class InputManager {
-  private held = new Set<string>();
+  private keys = new KeyState();
 
   constructor(target: Window = window) {
-    target.addEventListener('keydown', (e) => this.held.add(e.key));
-    target.addEventListener('keyup', (e) => this.held.delete(e.key));
-    target.addEventListener('blur', () => this.held.clear());
+    target.addEventListener('keydown', (e) => this.keys.down(e.key));
+    target.addEventListener('keyup', (e) => this.keys.up(e.key));
+    target.addEventListener('blur', () => this.keys.clear());
   }
 
   /** Player 1 horizontal axis (ArrowLeft / ArrowRight). */
   get player1Axis(): Axis {
-    return axisFromKeys(this.held, 'ArrowLeft', 'ArrowRight');
+    return this.keys.axis('ArrowLeft', 'ArrowRight');
+  }
+
+  isDown(key: string): boolean {
+    return this.keys.isDown(key);
+  }
+
+  consumePress(key: string): boolean {
+    return this.keys.consumePress(key);
   }
 }
