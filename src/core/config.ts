@@ -16,3 +16,21 @@ export const PADDLE_MARGIN = 10;       // min gap from the side walls
 
 export const MAX_BOUNCE_ANGLE = (60 * Math.PI) / 180; // radians from paddle normal
 export const PADDLE_SPIN_FACTOR = 0.25;               // how much paddle motion bends the ball
+
+// --- M2: bricks ---
+export const BRICK_ROWS = 5;
+export const BRICK_COLS = 9;
+export const BRICK_GAP = 6;
+export const BRICK_TOP = 70;            // y of the first brick row
+export const BRICK_SIDE_PADDING = 40;   // left/right margin of the grid
+export const BRICK_HEIGHT = 24;
+export const NORMAL_HP = 1;
+export const REINFORCED_HP = 2;
+export const REINFORCED_ROWS = 2;       // the top N rows are reinforced
+
+// --- M2: scoring & lives ---
+export const POINTS_PER_HIT = 10;       // base points per brick hit, scaled by combo
+export const STARTING_LIVES = 3;
+
+// --- M2: input ---
+export const LAUNCH_KEY = ' ';          // Space launches the ball / restarts
