@@ -30,3 +30,16 @@ describe('Vector2', () => {
     expect(a.x).toBe(1);
   });
 });
+
+describe('Vector2.rotate', () => {
+  it('rotates a vector counter-clockwise by an angle', () => {
+    const v = new Vector2(1, 0).rotate(Math.PI / 2);
+    expect(v.x).toBeCloseTo(0);
+    expect(v.y).toBeCloseTo(1);
+  });
+
+  it('preserves length', () => {
+    const v = new Vector2(3, 4).rotate(0.7);
+    expect(v.length()).toBeCloseTo(5);
+  });
+});
