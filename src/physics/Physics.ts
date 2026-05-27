@@ -8,7 +8,8 @@ import {
 } from '../core/config';
 
 export interface StepResult {
-  lostBall: boolean; // the ball fell past the bottom edge
+  lostBall: boolean;  // the ball fell past the bottom edge
+  paddleHit: boolean; // the ball bounced off the paddle this step
 }
 
 /**
@@ -18,6 +19,7 @@ export interface StepResult {
  */
 export function stepBall(ball: Ball, paddle: Paddle, dt: number): StepResult {
   ball.integrate(dt);
+  let paddleHit = false;
 
   if (ball.pos.x - ball.radius < 0) {
     ball.pos.x = ball.radius;
@@ -42,11 +44,10 @@ export function stepBall(ball: Ball, paddle: Paddle, dt: number): StepResult {
         ball.pos.x, paddle.centerX, paddle.halfWidth, paddle.vx,
         BALL_SPEED, MAX_BOUNCE_ANGLE, PADDLE_SPIN_FACTOR,
       );
+      paddleHit = true;
     }
   }
 
-  if (ball.pos.y - ball.radius > LOGICAL_HEIGHT) {
-    return { lostBall: true };
-  }
-  return { lostBall: false };
+  const lostBall = ball.pos.y - ball.radius > LOGICAL_HEIGHT;
+  return { lostBall, paddleHit };
 }

@@ -11,11 +11,12 @@ function farPaddle(): Paddle {
 }
 
 describe('stepBall', () => {
-  it('reflects off the left wall', () => {
+  it('reflects off the left wall (no paddle contact)', () => {
     const ball = new Ball(new Vector2(5, 300), new Vector2(-200, 0), 8);
-    stepBall(ball, farPaddle(), 1 / 120);
+    const result = stepBall(ball, farPaddle(), 1 / 120);
     expect(ball.vel.x).toBeGreaterThan(0);
     expect(ball.pos.x).toBeGreaterThanOrEqual(8);
+    expect(result.paddleHit).toBe(false);
   });
 
   it('reflects off the top wall', () => {
@@ -24,12 +25,12 @@ describe('stepBall', () => {
     expect(ball.vel.y).toBeGreaterThan(0);
   });
 
-  it('bounces upward off the paddle', () => {
+  it('bounces upward off the paddle and reports paddleHit', () => {
     const paddle = new Paddle(400, 500, 110, 16);
-    // ball above the paddle (clear of it) moving down fast enough to reach it this step
     const ball = new Ball(new Vector2(400, 488), new Vector2(0, 400), 8);
-    stepBall(ball, paddle, 1 / 60);
+    const result = stepBall(ball, paddle, 1 / 60);
     expect(ball.vel.y).toBeLessThan(0); // now travelling up
+    expect(result.paddleHit).toBe(true);
   });
 
   it('reports a lost ball when it passes the floor', () => {
