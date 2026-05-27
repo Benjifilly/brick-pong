@@ -1,15 +1,32 @@
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../core/config';
 import type { Brick } from '../entities/Brick';
+import type { PowerUpType } from '../entities/PowerUp';
 
 /** Fill colour for a brick based on its type and remaining hp. */
 export function brickColor(brick: Brick): string {
-  if (brick.type === 'reinforced') return brick.hp > 1 ? '#f0a07e' : '#f7c9b0';
-  return '#7ec8f0';
+  switch (brick.type) {
+    case 'reinforced': return brick.hp > 1 ? '#f0a07e' : '#f7c9b0';
+    case 'moving':     return '#b39ddb';
+    case 'surprise':   return '#ffd479';
+    default:           return '#7ec8f0';
+  }
+}
+
+/** Fill colour for a falling power-up capsule. */
+export function capsuleColor(type: PowerUpType): string {
+  switch (type) {
+    case 'multiball': return '#7ec8f0';
+    case 'grow':      return '#7ef0d0';
+    case 'shrink':    return '#ff7a8a';
+    case 'fireball':  return '#ff7a59';
+    case 'magnet':    return '#ffd479';
+  }
 }
 
 /** Top bar: score (left), combo (centre, only when chaining), lives (right). */
 export function drawHud(
   ctx: CanvasRenderingContext2D, score: number, combo: number, lives: number,
+  effects: string[] = [],
 ): void {
   ctx.save();
   ctx.textBaseline = 'top';
@@ -28,6 +45,13 @@ export function drawHud(
   ctx.fillStyle = '#e8ecf4';
   ctx.textAlign = 'right';
   ctx.fillText(`Vies ${lives}`, LOGICAL_WIDTH - 14, 12);
+
+  if (effects.length > 0) {
+    ctx.fillStyle = '#7ef0d0';
+    ctx.textAlign = 'left';
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.fillText(effects.join(' · '), 14, 34);
+  }
   ctx.restore();
 }
 
