@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Vector2 } from '../core/Vector2';
-import { reflect, sweptCircleAABB } from './collision';
+import { reflect, sweptCircleAABB, paddleBounce } from './collision';
 
 describe('reflect', () => {
   it('flips the component along the normal', () => {
@@ -50,5 +50,34 @@ describe('sweptCircleAABB', () => {
     // vel.x = 0 and pos.x exactly on the expanded left edge (box.x - radius = 90)
     const hit = sweptCircleAABB(new Vector2(90, 0), new Vector2(0, 200), 10, box);
     expect(hit).toBeNull();
+  });
+});
+
+describe('paddleBounce', () => {
+  const speed = 400;
+  const maxAngle = (60 * Math.PI) / 180;
+  const halfWidth = 55;
+
+  it('bounces straight up from the paddle centre', () => {
+    const v = paddleBounce(200, 200, halfWidth, 0, speed, maxAngle, 0.25);
+    expect(v.x).toBeCloseTo(0);
+    expect(v.y).toBeCloseTo(-speed);
+  });
+
+  it('bounces to the right when hit on the right half', () => {
+    const v = paddleBounce(255, 200, halfWidth, 0, speed, maxAngle, 0.25);
+    expect(v.x).toBeGreaterThan(0);
+    expect(v.y).toBeLessThan(0); // still travelling upward
+  });
+
+  it('preserves speed magnitude', () => {
+    const v = paddleBounce(230, 200, halfWidth, 0, speed, maxAngle, 0.25);
+    expect(v.length()).toBeCloseTo(speed);
+  });
+
+  it('adds spin from paddle motion', () => {
+    const still = paddleBounce(200, 200, halfWidth, 0, speed, maxAngle, 0.25);
+    const moving = paddleBounce(200, 200, halfWidth, 600, speed, maxAngle, 0.25);
+    expect(moving.x).toBeGreaterThan(still.x);
   });
 });

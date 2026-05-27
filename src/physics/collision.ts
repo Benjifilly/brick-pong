@@ -57,3 +57,31 @@ export function sweptCircleAABB(
 
   return { t: tEnter, normal };
 }
+
+/**
+ * Velocity after the ball bounces off a paddle whose flat face points up.
+ * The exit angle depends on WHERE the ball struck the paddle, plus spin
+ * contributed by the paddle's horizontal motion. Magnitude is normalised
+ * back to `speed`.
+ *
+ * @returns a velocity of magnitude `speed`, pointing upward (negative y)
+ */
+export function paddleBounce(
+  ballX: number,
+  paddleCenterX: number,
+  paddleHalfWidth: number,
+  paddleVx: number,
+  speed: number,
+  maxAngle: number,
+  spinFactor: number,
+): Vector2 {
+  const offset = clamp((ballX - paddleCenterX) / paddleHalfWidth, -1, 1);
+  const angle = offset * maxAngle;
+  const vx = Math.sin(angle) * speed + paddleVx * spinFactor;
+  const vy = -Math.cos(angle) * speed;
+  return new Vector2(vx, vy).normalize().scale(speed);
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
