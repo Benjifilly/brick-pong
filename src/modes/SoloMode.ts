@@ -9,7 +9,7 @@ import { stepBall } from '../physics/Physics';
 import { Vector2 } from '../core/Vector2';
 import type { Renderer } from '../render/Renderer';
 import type { Axis } from '../input/KeyState';
-import { brickColor, capsuleColor, drawHud, drawOverlay } from '../render/hud';
+import { drawBrick, drawHud, drawLaunchGuide, drawOverlay, drawPowerUpCapsule } from '../render/hud';
 import {
   LOGICAL_WIDTH, LOGICAL_HEIGHT, BALL_RADIUS, BALL_SPEED,
   PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_Y, PADDLE_SPEED, PADDLE_MARGIN,
@@ -25,7 +25,13 @@ export type SoloState = 'ready' | 'playing' | 'won' | 'gameover';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const wrap = (hit: BrickHit | null): BrickHit[] => (hit ? [hit] : []);
-const launchVel = (sign: number): Vector2 => new Vector2(sign * 0.4, -0.92).normalize().scale(BALL_SPEED);
+const LAUNCH_AIM_MAX_ANGLE = (42 * Math.PI) / 180;
+const LAUNCH_AIM_SPEED = 1.55;
+const launchVel = (phase: number): Vector2 => {
+  const angle = Math.sin(phase) * LAUNCH_AIM_MAX_ANGLE;
+  return new Vector2(Math.sin(angle), -Math.cos(angle)).scale(BALL_SPEED);
+};
+const releaseVel = (sign: number): Vector2 => new Vector2(sign * 0.4, -0.92).normalize().scale(BALL_SPEED);
 
 export class SoloMode {
   paddle: Paddle;
@@ -36,6 +42,7 @@ export class SoloMode {
   powerups = new PowerUpSystem();
   lives: number;
   state: SoloState = 'ready';
+  private aimPhase = 0;
 
   constructor(private input: InputState) {
     this.paddle = new Paddle(LOGICAL_WIDTH / 2, PADDLE_Y, PADDLE_WIDTH, PADDLE_HEIGHT);
@@ -48,13 +55,14 @@ export class SoloMode {
   private armBall(): void {
     const ball = new Ball(new Vector2(this.paddle.centerX, this.paddle.y - BALL_RADIUS - 2), new Vector2(0, 0), BALL_RADIUS);
     this.balls = [ball];
+    this.aimPhase = 0;
     this.state = 'ready';
   }
 
   private launch(): void {
     for (const b of this.balls) {
       b.stuck = false;
-      b.vel = launchVel(1);
+      b.vel = launchVel(this.aimPhase);
     }
     this.state = 'playing';
   }
@@ -87,7 +95,7 @@ export class SoloMode {
     for (const b of this.balls) {
       if (!b.stuck) continue;
       b.stuck = false;
-      b.vel = launchVel(b.stuckOffsetX >= 0 ? 1 : -1);
+      b.vel = releaseVel(b.stuckOffsetX >= 0 ? 1 : -1);
     }
   }
 
@@ -100,7 +108,7 @@ export class SoloMode {
     const added: Ball[] = [];
     for (const b of this.balls) {
       if (this.balls.length + added.length >= MAX_BALLS) break;
-      const base = b.vel.length() > 0 ? b.vel : launchVel(1);
+      const base = b.vel.length() > 0 ? b.vel : launchVel(this.aimPhase);
       b.vel = base;
       b.stuck = false;
       for (const sign of [-1, 1]) {
@@ -128,6 +136,7 @@ export class SoloMode {
     this.field.update(dt);
 
     if (this.state === 'ready') {
+      this.aimPhase += dt * LAUNCH_AIM_SPEED;
       this.glue(this.balls[0]);
       if (this.input.consumePress(LAUNCH_KEY)) this.launch();
       return;
@@ -177,8 +186,7 @@ export class SoloMode {
 
     for (const b of this.field.bricks) {
       if (!b.alive) continue;
-      ctx.fillStyle = brickColor(b);
-      ctx.fillRect(b.box.x, b.box.y, b.box.width, b.box.height);
+      drawBrick(ctx, b);
     }
 
     ctx.fillStyle = '#7ef0d0';
@@ -195,11 +203,14 @@ export class SoloMode {
 
     for (const cap of this.capsules) {
       const cp = cap.renderPos(alpha);
-      ctx.fillStyle = capsuleColor(cap.type);
-      ctx.fillRect(cp.x - cap.size / 2, cp.y - cap.size / 2, cap.size, cap.size);
+      drawPowerUpCapsule(ctx, cap.type, cp.x, cp.y, cap.size);
     }
 
-    drawHud(ctx, this.score.score, this.score.combo, this.lives, this.powerups.activeLabels());
+    if (this.state === 'ready') {
+      drawLaunchGuide(ctx, this.balls[0].renderPos(alpha), launchVel(this.aimPhase), this.aimPhase);
+    }
+
+    drawHud(ctx, this.score.score, this.score.combo, this.lives, this.powerups.activeEffects());
 
     if (this.state === 'ready') {
       drawOverlay(ctx, 'Brick Pong', 'Espace pour lancer · ←/→ pour bouger');

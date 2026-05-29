@@ -2,7 +2,7 @@ import { Brick } from '../entities/Brick';
 import {
   LOGICAL_WIDTH, BRICK_ROWS, BRICK_COLS, BRICK_GAP,
   BRICK_TOP, BRICK_SIDE_PADDING, BRICK_HEIGHT, REINFORCED_ROWS,
-  MOVING_ROW, MOVING_AMPLITUDE, MOVING_SPEED, SURPRISE_EVERY,
+  SURPRISE_EVERY,
 } from '../core/config';
 import { Ball } from '../entities/Ball';
 import { reflect, sweptCircleAABB, type SweptHit } from '../physics/collision';
@@ -16,7 +16,7 @@ export interface BrickHit {
 export class BrickField {
   constructor(public bricks: Brick[]) {}
 
-  /** Build the default solo grid: reinforced top rows, a moving row, scattered surprise, normal elsewhere. */
+  /** Build the default solo grid: reinforced top rows, scattered surprise, normal elsewhere. */
   static grid(): BrickField {
     const bricks: Brick[] = [];
     const available = LOGICAL_WIDTH - 2 * BRICK_SIDE_PADDING - (BRICK_COLS - 1) * BRICK_GAP;
@@ -28,8 +28,6 @@ export class BrickField {
         const box = { x, y, width: bw, height: BRICK_HEIGHT };
         if (r < REINFORCED_ROWS) {
           bricks.push(new Brick(box, 'reinforced'));
-        } else if (r === MOVING_ROW) {
-          bricks.push(new Brick(box, 'moving', { amplitude: MOVING_AMPLITUDE, speed: MOVING_SPEED, phase: c * 0.6 }));
         } else if ((r * BRICK_COLS + c) % SURPRISE_EVERY === 0) {
           bricks.push(new Brick(box, 'surprise'));
         } else {

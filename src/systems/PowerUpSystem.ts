@@ -4,6 +4,12 @@ import {
 } from '../core/config';
 import type { PowerUpType } from '../entities/PowerUp';
 
+export interface ActivePowerUpEffect {
+  type: Exclude<PowerUpType, 'multiball'>;
+  label: string;
+  ratio: number;
+}
+
 /**
  * Tracks the active timed power-up effects (fireball, magnet, paddle size).
  * MultiBall is instantaneous and handled by the mode, so it is ignored here.
@@ -44,6 +50,24 @@ export class PowerUpSystem {
     if (this.fireball) out.push('Feu');
     if (this.magnet) out.push('Aimant');
     if (this.sizeTimer > 0 && this.sizeKind) out.push(this.sizeKind === 'grow' ? 'Grand' : 'Petit');
+    return out;
+  }
+
+  activeEffects(): ActivePowerUpEffect[] {
+    const out: ActivePowerUpEffect[] = [];
+    if (this.fireball) {
+      out.push({ type: 'fireball', label: 'Fireball', ratio: this.fireballTimer / FIREBALL_DURATION });
+    }
+    if (this.magnet) {
+      out.push({ type: 'magnet', label: 'Magnet', ratio: this.magnetTimer / MAGNET_DURATION });
+    }
+    if (this.sizeTimer > 0 && this.sizeKind) {
+      out.push({
+        type: this.sizeKind,
+        label: this.sizeKind === 'grow' ? 'Paddle +' : 'Paddle -',
+        ratio: this.sizeTimer / PADDLE_SIZE_DURATION,
+      });
+    }
     return out;
   }
 

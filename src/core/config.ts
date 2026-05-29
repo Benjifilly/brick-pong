@@ -42,7 +42,7 @@ export const MOVING_SPEED = 1.4;        // radians/second of the sine
 export const SURPRISE_EVERY = 7;        // every Nth non-special brick drops a capsule
 
 // --- M3: power-up capsules ---
-export const POWERUP_SIZE = 26;         // capsule square side (units)
+export const POWERUP_SIZE = 34;         // capsule square side (units)
 export const POWERUP_FALL_SPEED = 160;  // units/s downward
 
 // --- M3: power-up effects ---
