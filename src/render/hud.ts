@@ -17,6 +17,14 @@ const POWERUP_IMAGES: Record<PowerUpType, string> = {
   magnet: '/assets/powerups/magnet.png',
 };
 
+const HUD_ICONS: Record<PowerUpType, string> = {
+  multiball: '/assets/hud/multiball.png',
+  grow: '/assets/hud/grow.png',
+  shrink: '/assets/hud/shrink.png',
+  fireball: '/assets/hud/fireball.png',
+  magnet: '/assets/hud/magnet.png',
+};
+
 const POWERUP_MARKS: Record<PowerUpType, string> = {
   multiball: 'x3',
   grow: '+',
@@ -26,7 +34,9 @@ const POWERUP_MARKS: Record<PowerUpType, string> = {
 };
 
 let powerUpSprites: Partial<Record<PowerUpType, HTMLImageElement>> | null = null;
+let hudIconSprites: Partial<Record<PowerUpType, HTMLImageElement>> | null = null;
 let crackSprite: HTMLImageElement | null = null;
+let heartSprite: HTMLImageElement | null = null;
 
 function imageForPowerUp(type: PowerUpType): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
@@ -40,6 +50,18 @@ function imageForPowerUp(type: PowerUpType): HTMLImageElement | null {
   return image.complete && image.naturalWidth > 0 ? image : null;
 }
 
+function hudIconFor(type: PowerUpType): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  hudIconSprites ??= {};
+  let image = hudIconSprites[type];
+  if (!image) {
+    image = new Image();
+    image.src = HUD_ICONS[type];
+    hudIconSprites[type] = image;
+  }
+  return image.complete && image.naturalWidth > 0 ? image : null;
+}
+
 function reinforcedCrackImage(): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
   if (!crackSprite) {
@@ -49,13 +71,24 @@ function reinforcedCrackImage(): HTMLImageElement | null {
   return crackSprite.complete && crackSprite.naturalWidth > 0 ? crackSprite : null;
 }
 
-/** Start loading HUD/gameplay sprites before the first gameplay event needs them. */
-export function preloadHudAssets(): void {
-  for (const type of Object.keys(POWERUP_IMAGES) as PowerUpType[]) imageForPowerUp(type);
-  reinforcedCrackImage();
+function heartImage(): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  if (!heartSprite) {
+    heartSprite = new Image();
+    heartSprite.src = '/assets/heart.png';
+  }
+  return heartSprite.complete && heartSprite.naturalWidth > 0 ? heartSprite : null;
 }
 
-/** Fill colour for a brick based on its type and remaining hp. */
+export function preloadHudAssets(): void {
+  for (const type of Object.keys(POWERUP_IMAGES) as PowerUpType[]) {
+    imageForPowerUp(type);
+    hudIconFor(type);
+  }
+  reinforcedCrackImage();
+  heartImage();
+}
+
 export function brickColor(brick: Brick): string {
   switch (brick.type) {
     case 'reinforced': return brick.hp > 1 ? '#f0a07e' : '#f7c9b0';
@@ -65,7 +98,6 @@ export function brickColor(brick: Brick): string {
   }
 }
 
-/** Draw a brick with damage detail for reinforced bricks. */
 export function drawBrick(ctx: CanvasRenderingContext2D, brick: Brick): void {
   ctx.save();
   const { x, y, width, height } = brick.box;
@@ -112,7 +144,6 @@ function drawFallbackCracks(
   ctx.stroke();
 }
 
-/** Fill colour for a falling power-up capsule. */
 export function capsuleColor(type: PowerUpType): string {
   switch (type) {
     case 'multiball': return '#38bdf8';
@@ -123,7 +154,6 @@ export function capsuleColor(type: PowerUpType): string {
   }
 }
 
-/** Draw a falling power-up capsule using the generated sprite assets. */
 export function drawPowerUpCapsule(
   ctx: CanvasRenderingContext2D, type: PowerUpType, x: number, y: number, size: number,
 ): void {
@@ -150,7 +180,6 @@ export function drawPowerUpCapsule(
   ctx.restore();
 }
 
-/** Animated dotted launch preview for the ready state. */
 export function drawLaunchGuide(
   ctx: CanvasRenderingContext2D, origin: Vector2, velocity: Vector2, phase: number,
 ): void {
@@ -179,7 +208,35 @@ export function drawLaunchGuide(
   ctx.restore();
 }
 
-/** Top bar: score (left), combo (centre, only when chaining), lives (right). */
+function drawHearts(ctx: CanvasRenderingContext2D, lives: number): void {
+  const heartSize = 20;
+  const gap = 6;
+  const startX = LOGICAL_WIDTH - 14 - (heartSize + gap) * lives + gap;
+  const y = 10;
+  const img = heartImage();
+
+  for (let i = 0; i < lives; i++) {
+    const x = startX + i * (heartSize + gap);
+    if (img) {
+      ctx.drawImage(img, x, y, heartSize, heartSize);
+    } else {
+      drawFallbackHeart(ctx, x + heartSize / 2, y + heartSize / 2, heartSize * 0.48);
+    }
+  }
+}
+
+function drawFallbackHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+  ctx.save();
+  ctx.fillStyle = '#ff4d6d';
+  ctx.beginPath();
+  const topY = cy - r * 0.4;
+  ctx.moveTo(cx, cy + r);
+  ctx.bezierCurveTo(cx - r * 2, cy - r * 0.2, cx - r * 0.7, topY - r, cx, topY);
+  ctx.bezierCurveTo(cx + r * 0.7, topY - r, cx + r * 2, cy - r * 0.2, cx, cy + r);
+  ctx.fill();
+  ctx.restore();
+}
+
 export function drawHud(
   ctx: CanvasRenderingContext2D, score: number, combo: number, lives: number,
   effects: HudEffect[] = [],
@@ -198,10 +255,7 @@ export function drawHud(
     ctx.fillText(`Combo x${combo}`, LOGICAL_WIDTH / 2, 12);
   }
 
-  ctx.fillStyle = '#e8ecf4';
-  ctx.textAlign = 'right';
-  ctx.fillText(`Vies ${lives}`, LOGICAL_WIDTH - 14, 12);
-
+  drawHearts(ctx, lives);
   drawHudEffects(ctx, effects);
   ctx.restore();
 }
@@ -210,7 +264,7 @@ function drawHudEffects(ctx: CanvasRenderingContext2D, effects: HudEffect[]): vo
   if (effects.length === 0) return;
 
   let x = 14;
-  const y = 34;
+  const y = LOGICAL_HEIGHT - 44;
   for (const effect of effects) {
     const width = Math.max(96, 58 + effect.label.length * 7);
     const ratio = Math.max(0, Math.min(1, effect.ratio));
@@ -223,7 +277,12 @@ function drawHudEffects(ctx: CanvasRenderingContext2D, effects: HudEffect[]): vo
     ctx.strokeStyle = 'rgba(232, 236, 244, 0.18)';
     ctx.strokeRect(x + 0.5, y + 0.5, width - 1, 29);
 
-    drawPowerUpCapsule(ctx, effect.type, x + 16, y + 15, 22);
+    const icon = hudIconFor(effect.type);
+    if (icon) {
+      ctx.drawImage(icon, x + 5, y + 4, 22, 22);
+    } else {
+      drawPowerUpCapsule(ctx, effect.type, x + 16, y + 15, 22);
+    }
 
     ctx.fillStyle = '#e8ecf4';
     ctx.textAlign = 'left';
@@ -240,7 +299,6 @@ function drawHudEffects(ctx: CanvasRenderingContext2D, effects: HudEffect[]): vo
   }
 }
 
-/** Dim the field and show a centred title + subtitle (Ready / Won / Game Over). */
 export function drawOverlay(
   ctx: CanvasRenderingContext2D, title: string, subtitle: string, dim = title !== 'Brick Pong',
 ): void {

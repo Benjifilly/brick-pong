@@ -6,6 +6,7 @@ import { ScoreSystem } from '../systems/ScoreSystem';
 import { PowerUpSystem } from '../systems/PowerUpSystem';
 import { PowerUp, pickPowerUpType, type PowerUpType } from '../entities/PowerUp';
 import { stepBall } from '../physics/Physics';
+import { sweptCircleAABB, reflect, type SweptHit } from '../physics/collision';
 import { Vector2 } from '../core/Vector2';
 import type { Renderer } from '../render/Renderer';
 import type { Axis } from '../input/KeyState';
@@ -44,6 +45,16 @@ export class SoloMode {
   state: SoloState = 'ready';
   private aimPhase = 0;
 
+  botMode = false;
+  onMenuHit?: (id: 'title' | 'play' | 'settings' | 'shop') => void;
+
+  readonly menuColliders = [
+    { id: 'title' as const, box: { x: 180, y: 60, width: 440, height: 120 } },
+    { id: 'play' as const, box: { x: 240, y: 220, width: 320, height: 54 } },
+    { id: 'settings' as const, box: { x: 240, y: 290, width: 320, height: 54 } },
+    { id: 'shop' as const, box: { x: 240, y: 360, width: 320, height: 54 } },
+  ];
+
   constructor(private input: InputState) {
     this.paddle = new Paddle(LOGICAL_WIDTH / 2, PADDLE_Y, PADDLE_WIDTH, PADDLE_HEIGHT);
     this.score = new ScoreSystem();
@@ -67,7 +78,7 @@ export class SoloMode {
     this.state = 'playing';
   }
 
-  private restart(): void {
+  restart(): void {
     this.field = BrickField.grid();
     this.score.reset();
     this.powerups.reset();
@@ -131,14 +142,42 @@ export class SoloMode {
     this.paddle.width = PADDLE_WIDTH * this.powerups.paddleScale;
     const minX = PADDLE_MARGIN + this.paddle.halfWidth;
     const maxX = LOGICAL_WIDTH - PADDLE_MARGIN - this.paddle.halfWidth;
-    this.paddle.update(this.input.player1Axis, PADDLE_SPEED, dt, minX, maxX);
+    this.paddle.centerX = clamp(this.paddle.centerX, minX, maxX);
+    if (this.botMode) {
+      let targetBall = this.balls[0];
+      let minDist = Infinity;
+      for (const b of this.balls) {
+        if (b.vel.y > 0) {
+          const dist = this.paddle.y - b.pos.y;
+          if (dist > 0 && dist < minDist) {
+            minDist = dist;
+            targetBall = b;
+          }
+        }
+      }
+      if (!targetBall) {
+        targetBall = this.balls[0];
+      }
+      if (targetBall) {
+        const diff = targetBall.pos.x - this.paddle.centerX;
+        const aiSpeed = PADDLE_SPEED * 0.95;
+        const step = Math.sign(diff) * Math.min(Math.abs(diff), aiSpeed * dt);
+        this.paddle.centerX = clamp(this.paddle.centerX + step, minX, maxX);
+      }
+    } else {
+      this.paddle.update(this.input.player1Axis, PADDLE_SPEED, dt, minX, maxX);
+    }
 
     this.field.update(dt);
 
     if (this.state === 'ready') {
       this.aimPhase += dt * LAUNCH_AIM_SPEED;
       this.glue(this.balls[0]);
-      if (this.input.consumePress(LAUNCH_KEY)) this.launch();
+      if (this.botMode) {
+        this.launch();
+      } else if (this.input.consumePress(LAUNCH_KEY)) {
+        this.launch();
+      }
       return;
     }
 
@@ -156,6 +195,24 @@ export class SoloMode {
         this.score.registerPaddleHit();
         if (this.powerups.magnet) this.stick(ball);
       }
+
+      if (this.botMode) {
+        const displacement = ball.pos.sub(ball.prev);
+        let bestHit: { collider: typeof this.menuColliders[number], hit: SweptHit } | null = null;
+        for (const col of this.menuColliders) {
+          const hit = sweptCircleAABB(ball.prev, displacement, ball.radius, col.box);
+          if (hit && (bestHit === null || hit.t < bestHit.hit.t)) {
+            bestHit = { collider: col, hit };
+          }
+        }
+        if (bestHit) {
+          ball.pos = ball.prev.add(displacement.scale(bestHit.hit.t));
+          ball.vel = reflect(ball.vel, bestHit.hit.normal);
+          ball.pos = ball.pos.add(bestHit.hit.normal.scale(0.1));
+          this.onMenuHit?.(bestHit.collider.id);
+        }
+      }
+
       const hits = this.powerups.fireball ? this.field.pierceBall(ball) : wrap(this.field.collideBall(ball));
       for (const h of hits) {
         this.score.registerBrickHit();
@@ -171,12 +228,25 @@ export class SoloMode {
       return !cap.isOffscreen();
     });
 
-    if (this.field.remaining() === 0) { this.state = 'won'; return; }
+    if (this.field.remaining() === 0) {
+      if (this.botMode) {
+        this.restart();
+        this.botMode = true;
+      } else {
+        this.state = 'won';
+      }
+      return;
+    }
 
     if (this.balls.length === 0) {
-      this.lives -= 1;
-      if (this.lives <= 0) this.state = 'gameover';
-      else this.armBall();
+      if (this.botMode) {
+        this.armBall();
+        this.launch();
+      } else {
+        this.lives -= 1;
+        if (this.lives <= 0) this.state = 'gameover';
+        else this.armBall();
+      }
     }
   }
 
@@ -206,18 +276,24 @@ export class SoloMode {
       drawPowerUpCapsule(ctx, cap.type, cp.x, cp.y, cap.size);
     }
 
-    if (this.state === 'ready') {
+    if (this.state === 'ready' && !this.botMode) {
       drawLaunchGuide(ctx, this.balls[0].renderPos(alpha), launchVel(this.aimPhase), this.aimPhase);
     }
 
-    drawHud(ctx, this.score.score, this.score.combo, this.lives, this.powerups.activeEffects());
-
-    if (this.state === 'ready') {
-      drawOverlay(ctx, 'Brick Pong', 'Espace pour lancer · ←/→ pour bouger');
-    } else if (this.state === 'won') {
-      drawOverlay(ctx, 'Gagné !', `Score ${this.score.score} · Espace pour rejouer`);
-    } else if (this.state === 'gameover') {
-      drawOverlay(ctx, 'Game Over', `Score ${this.score.score} · Espace pour rejouer`);
+    if (!this.botMode) {
+      drawHud(ctx, this.score.score, this.score.combo, this.lives, this.powerups.activeEffects());
     }
+
+    if (!this.botMode) {
+      if (this.state === 'ready') {
+        drawOverlay(ctx, 'Brick Pong', 'Espace pour lancer · ←/→ pour bouger');
+      } else if (this.state === 'won') {
+        drawOverlay(ctx, 'Gagné !', `Score ${this.score.score} · Espace pour rejouer`);
+      } else if (this.state === 'gameover') {
+        drawOverlay(ctx, 'Game Over', `Score ${this.score.score} · Espace pour rejouer`);
+      }
+    }
+
+    renderer.endFrame();
   }
 }

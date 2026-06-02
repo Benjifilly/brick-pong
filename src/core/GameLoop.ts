@@ -8,6 +8,7 @@ export class GameLoop {
   private rafId = 0;
   private lastTime = 0;
   private running = false;
+  paused = false;
 
   constructor(
     private readonly step: number,
@@ -16,8 +17,11 @@ export class GameLoop {
     private readonly render: (alpha: number) => void,
   ) {}
 
-  /** Advance the simulation by one wall-clock frame. Returns the step count. */
   frame(frameDelta: number): number {
+    if (this.paused) {
+      this.render(0);
+      return 0;
+    }
     this.accumulator += Math.min(frameDelta, this.maxFrameDelta);
     let steps = 0;
     while (this.accumulator >= this.step) {

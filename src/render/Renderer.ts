@@ -40,11 +40,18 @@ export class Renderer {
     this.ctx.setTransform(k, 0, 0, k, dpr * this.viewport.offsetX, dpr * this.viewport.offsetY);
   }
 
-  /** Fill the logical play area with the background colour. */
+  /** Fill the logical play area and set a clip to prevent overdraw. */
   clear(background: string): void {
     this.ctx.save();
+    this.ctx.beginPath();
+    this.ctx.rect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    this.ctx.clip();
     this.ctx.fillStyle = background;
     this.ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  }
+
+  /** Call after all drawing is done for the frame to release the clip. */
+  endFrame(): void {
     this.ctx.restore();
   }
 }
